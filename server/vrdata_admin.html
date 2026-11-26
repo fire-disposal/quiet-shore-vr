@@ -674,6 +674,9 @@ pre {
 
 .empty-line { color: var(--muted); font-size: 12px; margin: 0; }
 
+.filters[hidden] { display: none; }
+.summary[hidden] { display: none; }
+
 @media (max-width: 34rem) {
   .cards { grid-template-columns: 1fr; }
   .view { padding: 0.55rem 0.6rem; font-size: 12px; }
@@ -1045,12 +1048,16 @@ pre {
     return at.toLocaleString("zh-CN", { hour12: false });
   }
 
-  function setView(view, presetKind) {
-    state.view = view;
+  function paintTabs(view) {
     var tabs = document.querySelectorAll(".view");
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].setAttribute("aria-pressed", tabs[i].dataset.view === view ? "true" : "false");
     }
+  }
+
+  function setView(view, presetKind) {
+    state.view = view;
+    paintTabs(view);
     var summary = view === "summary";
     $("summary").hidden = !summary;
     $("panel-table").hidden = summary;
@@ -1436,6 +1443,8 @@ pre {
     state.device = $("f-device").value;
     state.since = localToInstant($("f-since").value);
     state.until = localToInstant($("f-until").value);
+    state.view = "all";
+    paintTabs("all");
     syncCountTiles();
     loadPage(0);
   }
