@@ -575,6 +575,109 @@ pre {
     scroll-behavior: auto !important;
   }
 }
+.views {
+  display: flex;
+  gap: 1px;
+  margin: 0 0 1.2rem;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.view {
+  flex: 1 1 auto;
+  padding: 0.6rem 0.9rem;
+  background: var(--surface);
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.view:hover { background: var(--surface-2); }
+.view[aria-pressed="true"] { background: var(--surface-2); color: var(--accent); }
+
+.summary { display: grid; gap: 1.5rem; }
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.kpi { padding: 0.8rem 0.9rem; background: var(--surface); }
+.kpi__label {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.kpi__value { display: block; margin-top: 0.3rem; font-family: var(--mono); font-size: 15px; }
+
+.summary__head { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 0 0.6rem; }
+.summary__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.summary__note { color: var(--muted); font-size: 12px; margin: 0; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
+
+.card {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.card:hover { background: var(--surface-2); }
+.card__top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.card__scene { font-family: var(--mono); font-size: 13px; }
+.card__time { color: var(--muted); font-size: 11px; font-family: var(--mono); }
+.card__meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; color: var(--muted); font-size: 12px; }
+.card__meta b { color: var(--fg); font-weight: 600; font-family: var(--mono); }
+
+.meter { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.meter__fill { display: block; height: 100%; background: var(--accent); }
+
+.mini { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.mini__row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.mini__row:last-child { border-bottom: 0; }
+.mini__time { color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+.mini__kind { color: var(--accent); font-family: var(--mono); }
+.mini__id { text-align: left; font-family: var(--mono); font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini__id:hover { color: var(--accent); }
+
+.empty-line { color: var(--muted); font-size: 12px; margin: 0; }
+
+@media (max-width: 34rem) {
+  .cards { grid-template-columns: 1fr; }
+  .view { padding: 0.55rem 0.6rem; font-size: 12px; }
+}
 </style>
 </head>
 <body>
@@ -620,8 +723,37 @@ pre {
     <h2 class="visually-hidden">记录总览</h2>
     <div class="counts" id="counts" role="group" aria-label="按类型筛选"></div>
 
+    <nav class="views" id="views" role="tablist" aria-label="视图">
+      <button type="button" class="view" data-view="summary" aria-pressed="true">摘要</button>
+      <button type="button" class="view" data-view="events" aria-pressed="false">事件流水</button>
+      <button type="button" class="view" data-view="all" aria-pressed="false">全部记录</button>
+    </nav>
+
+    <section class="summary" id="summary" aria-label="摘要">
+      <div class="kpis" id="kpis"></div>
+
+      <div>
+        <div class="summary__head">
+          <h3 class="summary__title">训练会话</h3>
+          <span class="summary__note" id="training-note">最近 12 条，点开看原始载荷</span>
+        </div>
+        <div class="cards" id="training-cards"></div>
+        <p class="empty-line" id="training-empty" hidden>还没有训练记录。</p>
+      </div>
+
+      <div>
+        <div class="summary__head">
+          <h3 class="summary__title">问卷与体验</h3>
+        </div>
+        <div class="mini" id="other-rows"></div>
+        <p class="empty-line" id="other-empty" hidden>没有被试自填的记录。</p>
+      </div>
+
+      <p class="summary__note" id="events-hint"></p>
+    </section>
+
     <h2 class="visually-hidden">筛选</h2>
-    <div class="filters" role="search">
+    <div class="filters" id="filters" role="search">
       <div class="filters__field">
         <label class="filters__label" for="f-kind">类型</label>
         <select id="f-kind">
@@ -649,7 +781,7 @@ pre {
 
     <p class="export-note" id="export-note" role="status" aria-live="polite" hidden></p>
 
-    <section class="panel" aria-labelledby="table-caption">
+    <section class="panel" id="panel-table" aria-labelledby="table-caption" hidden>
       <div class="table-scroll">
         <table id="table" aria-labelledby="table-caption">
           <caption id="table-caption">记录列表</caption>
@@ -717,6 +849,7 @@ pre {
     since: "",
     until: "",
     order: "desc",
+    view: "summary",
     loading: false,
     autoTimer: null,
     lastFocus: null
@@ -803,7 +936,7 @@ pre {
       if (result.ok && result.data && result.data.authenticated) {
         showApp();
         loadFacets();
-        loadPage(0);
+        setView("summary");
         return;
       }
       if (password === input.value) { input.value = ""; }
@@ -862,12 +995,10 @@ pre {
       button.appendChild(label);
       button.appendChild(value);
       button.addEventListener("click", function () {
-        state.kind = state.kind === kind ? "" : kind;
-        $("f-kind").value = state.kind;
+        var next = state.kind === kind ? "" : kind;
         // The tiles are not rebuilt on a filter change, so their pressed
         // state has to be brought in line by hand.
-        syncCountTiles();
-        loadPage(0);
+        setView("all", next);
       });
       host.appendChild(button);
     });
@@ -903,6 +1034,185 @@ pre {
       renderCounts(result.data);
       renderDevices(result.data);
     }).catch(function () { /* the table's own error state covers this */ });
+  }
+
+  // ----------------------------------------------------------------- views
+
+  function localTime(iso) {
+    if (!iso) { return "—"; }
+    var at = new Date(iso);
+    if (isNaN(at.getTime())) { return iso; }
+    return at.toLocaleString("zh-CN", { hour12: false });
+  }
+
+  function setView(view, presetKind) {
+    state.view = view;
+    var tabs = document.querySelectorAll(".view");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].setAttribute("aria-pressed", tabs[i].dataset.view === view ? "true" : "false");
+    }
+    var summary = view === "summary";
+    $("summary").hidden = !summary;
+    $("panel-table").hidden = summary;
+    $("filters").hidden = summary;
+    if (summary) { loadSummary(); return; }
+    if (view === "events") { state.kind = "event"; }
+    else { state.kind = presetKind === undefined ? "" : presetKind; }
+    $("f-kind").value = state.kind;
+    syncCountTiles();
+    loadPage(0);
+  }
+
+  function addKpi(host, label, value, title) {
+    var box = document.createElement("div");
+    box.className = "kpi";
+    var name = document.createElement("span");
+    name.className = "kpi__label";
+    text(name, label);
+    var val = document.createElement("span");
+    val.className = "kpi__value";
+    text(val, value);
+    if (title) { val.title = title; }
+    box.appendChild(name);
+    box.appendChild(val);
+    host.appendChild(box);
+  }
+
+  function loadSummary() {
+    setStatus("loading", "加载中…");
+    var jobs = [
+      request("GET", API + "facets"),
+      request("GET", API + "records?kind=training&limit=12&order=desc"),
+      request("GET", API + "records?kind=questionnaire&limit=10&order=desc"),
+      request("GET", API + "records?kind=experience&limit=10&order=desc")
+    ];
+    Promise.all(jobs).then(function (out) {
+      if (out[0].status === 401) { showLogin("会话已过期，请重新输入口令。"); return; }
+      if (!out[0].ok) { setStatus("error", "摘要读取失败"); return; }
+      renderSummary(
+        out[0].data || {},
+        out[1].ok ? (out[1].data || {}) : {},
+        out[2].ok ? (out[2].data || {}) : {},
+        out[3].ok ? (out[3].data || {}) : {}
+      );
+    }).catch(function () {
+      setStatus("error", "无法连接");
+    });
+  }
+
+  function renderSummary(facets, training, questionnaires, experiences) {
+    var byKind = facets.byKind || {};
+    var host = $("kpis");
+    host.textContent = "";
+    addKpi(host, "记录总数", (facets.total || 0).toLocaleString("zh-CN"));
+    addKpi(host, "最近记录", localTime(facets.lastOccurredAt), facets.lastOccurredAt || "");
+    addKpi(host, "训练会话", (byKind.training || 0).toLocaleString("zh-CN"));
+    addKpi(host, "事件流水", (byKind.event || 0).toLocaleString("zh-CN"));
+
+    renderTrainingCards(training.records || []);
+    renderOtherRows((questionnaires.records || []).concat(experiences.records || []));
+
+    var events = byKind.event || 0;
+    text($("events-hint"), events
+      ? "另有 " + events.toLocaleString("zh-CN") + " 条事件流水，多数是控制指令；原始顺序见「事件流水」。"
+      : "还没有事件流水。");
+    setStatus("ready", "摘要已更新");
+  }
+
+  function renderTrainingCards(records) {
+    var host = $("training-cards");
+    host.textContent = "";
+    $("training-empty").hidden = records.length > 0;
+    records.forEach(function (record) {
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+
+      var top = document.createElement("span");
+      top.className = "card__top";
+      var scene = document.createElement("span");
+      scene.className = "card__scene";
+      text(scene, "加载中…");
+      var when = document.createElement("span");
+      when.className = "card__time";
+      text(when, localTime(record.occurredAt));
+      top.appendChild(scene);
+      top.appendChild(when);
+      card.appendChild(top);
+      card.addEventListener("click", function () { openDetail(record, card); });
+      host.appendChild(card);
+
+      request("GET", API + "records/" + encodeURIComponent(record.deviceId) + "/" + encodeURIComponent(record.recordId))
+        .then(function (result) {
+          if (!result.ok || !result.data || !result.data.data) {
+            text(scene, record.recordId.slice(0, 12));
+            return;
+          }
+          fillTrainingCard(card, scene, result.data.data);
+        })
+        .catch(function () { text(scene, "详情未取回"); });
+    });
+  }
+
+  function fillTrainingCard(card, sceneNode, payload) {
+    var d = payload || {};
+    text(sceneNode, String(d.scene || "未标场景"));
+    var meta = document.createElement("span");
+    meta.className = "card__meta";
+    function fact(label, value) {
+      var cell = document.createElement("span");
+      text(cell, label);
+      var strong = document.createElement("b");
+      text(strong, value);
+      cell.appendChild(strong);
+      meta.appendChild(cell);
+      return cell;
+    }
+    fact("时长 ", d.seconds == null ? "—" : d.seconds + " 秒");
+    fact("峰值 ", d.peakMix == null ? "—" : Math.round(Number(d.peakMix) * 100) + "%");
+    fact("停止 ", d.stop == null ? "—" : String(d.stop));
+    fact("置信 ", d.confidence == null ? "—" : d.confidence + "%");
+    card.appendChild(meta);
+
+    if (d.mix != null) {
+      var pct = Math.max(0, Math.min(100, Math.round(Number(d.mix) * 100)));
+      var meter = document.createElement("span");
+      meter.className = "meter";
+      var fill = document.createElement("span");
+      fill.className = "meter__fill";
+      fill.style.width = pct + "%";
+      meter.appendChild(fill);
+      meter.title = "起伏包络 " + pct + "%";
+      card.appendChild(meter);
+    }
+  }
+
+  function renderOtherRows(records) {
+    var host = $("other-rows");
+    host.textContent = "";
+    $("other-empty").hidden = records.length > 0;
+    host.hidden = records.length === 0;
+    if (!records.length) { return; }
+    records.sort(function (a, b) { return a.occurredAt < b.occurredAt ? 1 : -1; });
+    records.forEach(function (record) {
+      var row = document.createElement("div");
+      row.className = "mini__row";
+      var when = document.createElement("span");
+      when.className = "mini__time";
+      text(when, localTime(record.occurredAt));
+      var kind = document.createElement("span");
+      kind.className = "mini__kind";
+      text(kind, record.kind);
+      var id = document.createElement("button");
+      id.type = "button";
+      id.className = "mini__id";
+      text(id, record.recordId);
+      id.addEventListener("click", function () { openDetail(record, id); });
+      row.appendChild(when);
+      row.appendChild(kind);
+      row.appendChild(id);
+      host.appendChild(row);
+    });
   }
 
   // ----------------------------------------------------------------- page
@@ -1151,9 +1461,14 @@ pre {
   $("f-reset").addEventListener("click", resetFilters);
   $("empty-reset").addEventListener("click", resetFilters);
 
+  var viewTabs = document.querySelectorAll(".view");
+  for (var v = 0; v < viewTabs.length; v++) {
+    viewTabs[v].addEventListener("click", function () { setView(this.dataset.view); });
+  }
+
   $("refresh").addEventListener("click", function () {
     loadFacets();
-    loadPage(state.offset);
+    if (state.view === "summary") { loadSummary(); } else { loadPage(state.offset); }
   });
 
   // --------------------------------------------------------------- export
@@ -1250,7 +1565,7 @@ pre {
     state.autoTimer = setInterval(function () {
       if (document.hidden || !$("sheet").hidden) { return; }
       loadFacets();
-      loadPage(state.offset);
+      if (state.view === "summary") { loadSummary(); } else { loadPage(state.offset); }
     }, 30000);
   });
 
@@ -1260,7 +1575,7 @@ pre {
     if (result.ok && result.data && result.data.authenticated) {
       showApp();
       loadFacets();
-      loadPage(0);
+      setView("summary");
     } else {
       showLogin(null);
     }
